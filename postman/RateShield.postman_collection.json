@@ -1,0 +1,263 @@
+{
+  "info": {
+    "name": "RateShield API",
+    "description": "Postman collection for RateShield API key management, protected endpoints, and analytics.",
+    "_postman_id": "9b2d8c3a-4b44-4c2b-9d57-19f2b4d88d9a",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "api_key",
+      "value": ""
+    },
+    {
+      "key": "api_key_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "API Keys",
+      "item": [
+        {
+          "name": "Create API Key",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"postman-key\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api-keys",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api-keys"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Created\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "var data = pm.response.json();",
+                  "if (data.raw_key) {",
+                  "  pm.collectionVariables.set(\"api_key\", data.raw_key);",
+                  "}",
+                  "if (data.id) {",
+                  "  pm.collectionVariables.set(\"api_key_id\", data.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "List API Keys",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api-keys",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api-keys"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Revoke API Key",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api-keys/{{api_key_id}}/revoke",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api-keys",
+                "{{api_key_id}}",
+                "revoke"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Rotate API Key",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api-keys/{{api_key_id}}/rotate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api-keys",
+                "{{api_key_id}}",
+                "rotate"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Rotated\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "var data = pm.response.json();",
+                  "if (data.raw_key) {",
+                  "  pm.collectionVariables.set(\"api_key\", data.raw_key);",
+                  "}",
+                  "if (data.new_key_id) {",
+                  "  pm.collectionVariables.set(\"api_key_id\", data.new_key_id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Protected",
+      "item": [
+        {
+          "name": "Hello",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{api_key}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/protected/hello",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "protected",
+                "hello"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Heavy",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{api_key}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/protected/heavy",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "protected",
+                "heavy"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Analytics",
+      "item": [
+        {
+          "name": "Overview (24h)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/analytics/overview?range=24h",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "analytics",
+                "overview"
+              ],
+              "query": [
+                {
+                  "key": "range",
+                  "value": "24h"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Endpoints (24h)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/analytics/endpoints?range=24h",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "analytics",
+                "endpoints"
+              ],
+              "query": [
+                {
+                  "key": "range",
+                  "value": "24h"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Rate Limited (24h)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/analytics/rate-limited?range=24h",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "analytics",
+                "rate-limited"
+              ],
+              "query": [
+                {
+                  "key": "range",
+                  "value": "24h"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
