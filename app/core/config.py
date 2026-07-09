@@ -6,6 +6,7 @@ class Settings(BaseSettings):
     database_url: str
     redis_url: str
     api_key_pepper: str
+    admin_token: str
     rate_limit_count: int = 10
     rate_limit_window_seconds: int = 10
     log_level: str = "INFO"

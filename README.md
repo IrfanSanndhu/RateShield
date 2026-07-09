@@ -42,6 +42,7 @@ pip install -r requirements.txt
 export DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5432/rateshield
 export REDIS_URL=redis://localhost:6379/0
 export API_KEY_PEPPER=change-me-in-prod
+export ADMIN_TOKEN=change-me-admin-token
 ```
 
 3) Run migrations:
@@ -55,10 +56,13 @@ uvicorn app.main:app --reload
 ```
 
 ## API Key Management
+All `/api-keys` endpoints are admin-only and require an `X-Admin-Token` header matching the `ADMIN_TOKEN` environment variable.
+
 ### Create a key
 ```
 POST /api-keys
 Content-Type: application/json
+X-Admin-Token: <ADMIN_TOKEN>
 
 {"name": "primary"}
 ```
@@ -77,6 +81,7 @@ Response (raw key returned once):
 ### List keys
 ```
 GET /api-keys
+X-Admin-Token: <ADMIN_TOKEN>
 ```
 Response:
 ```
@@ -94,11 +99,13 @@ Response:
 ### Revoke a key
 ```
 POST /api-keys/{id}/revoke
+X-Admin-Token: <ADMIN_TOKEN>
 ```
 
 ### Rotate a key
 ```
 POST /api-keys/{id}/rotate
+X-Admin-Token: <ADMIN_TOKEN>
 ```
 Response:
 ```
@@ -158,6 +165,8 @@ GET /analytics/rate-limited?range=24h
 
 ## Postman Workflow (Exact Steps)
 1) Create a new request: `POST http://localhost:8000/api-keys`
+   - Headers:
+     - `X-Admin-Token`: `<ADMIN_TOKEN>`
    - Body -> raw -> JSON:
    ```
    {"name": "postman-key"}

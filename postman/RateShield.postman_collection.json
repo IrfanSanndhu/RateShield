@@ -17,6 +17,10 @@
     {
       "key": "api_key_id",
       "value": ""
+    },
+    {
+      "key": "admin_token",
+      "value": ""
     }
   ],
   "item": [
@@ -31,6 +35,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Admin-Token",
+                "value": "{{admin_token}}"
               }
             ],
             "body": {
@@ -72,6 +80,12 @@
           "name": "List API Keys",
           "request": {
             "method": "GET",
+            "header": [
+              {
+                "key": "X-Admin-Token",
+                "value": "{{admin_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/api-keys",
               "host": [
@@ -87,6 +101,12 @@
           "name": "Revoke API Key",
           "request": {
             "method": "POST",
+            "header": [
+              {
+                "key": "X-Admin-Token",
+                "value": "{{admin_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/api-keys/{{api_key_id}}/revoke",
               "host": [
@@ -104,6 +124,12 @@
           "name": "Rotate API Key",
           "request": {
             "method": "POST",
+            "header": [
+              {
+                "key": "X-Admin-Token",
+                "value": "{{admin_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/api-keys/{{api_key_id}}/rotate",
               "host": [

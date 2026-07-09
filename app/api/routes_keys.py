@@ -6,12 +6,13 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.core.middleware import require_admin
 from app.core.security import generate_api_key
 from app.db.models import ApiKey
 from app.db.session import get_async_session
 from app.schemas.api_keys import ApiKeyCreate, ApiKeyCreateResponse, ApiKeyRead, ApiKeyRotateResponse
 
-router = APIRouter(prefix="/api-keys", tags=["api-keys"])
+router = APIRouter(prefix="/api-keys", tags=["api-keys"], dependencies=[Depends(require_admin)])
 
 
 @router.post("", response_model=ApiKeyCreateResponse, status_code=status.HTTP_201_CREATED)
