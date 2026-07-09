@@ -1,0 +1,12 @@
+.env
+server/.env
+node_modules/
+client/dist/
+client/node_modules/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+*.egg-info/
+.ruff_cache/

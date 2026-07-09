@@ -1,205 +1,113 @@
 # RateShield
 
-RateShield is a portfolio-ready FastAPI backend that provides API key management, Redis-backed fixed-window rate limiting, request logging to Postgres, and analytics endpoints.
+RateShield is a portfolio-ready API platform with a React console: user signup/login, API key management, Redis-backed fixed-window rate limiting, Postgres request logging, and analytics.
+
+```
+portfolio-rateshield/
+├── Dockerfile              # multi-stage: api + web
+├── docker-compose.yml      # api, web, postgres, redis
+├── client/                 # React (Vite) frontend
+└── server/                 # FastAPI backend
+```
 
 ## Features
-- API key management with hashed keys (salt + pepper)
-- Fixed-window rate limiting using Redis (10 requests per 10 seconds by default)
+- User signup / login with JWT
+- Per-user API key create, list, rotate, revoke (hashed with salt + pepper)
+- Fixed-window rate limiting via Redis
 - Request logging for protected endpoints
-- Analytics endpoints for overview and per-endpoint metrics
-- Async SQLAlchemy 2.0 + Alembic migrations
-- Docker and docker-compose support
+- User-scoped analytics (overview, endpoints, rate-limited)
+- Single Docker Compose stack for frontend + backend
 
-## Quick Start (Docker)
-1) Copy env file:
-```
-cp .env.example .env
+## Quick Start (Docker — recommended)
+
+1) Copy server env:
+```bash
+cp server/.env.example server/.env
 ```
 
-2) Build and run:
-```
+2) Build and run everything:
+```bash
 docker compose up --build
 ```
 
-3) Run migrations:
-```
-docker compose exec api alembic upgrade head
-```
+This starts:
+- **Web UI** → [http://localhost:3000](http://localhost:3000)
+- **API** → [http://localhost:8000](http://localhost:8000)
+- **API docs** → [http://localhost:8000/docs](http://localhost:8000/docs)
+- Postgres + Redis
 
-API will be available at `http://localhost:8000` and OpenAPI docs at `http://localhost:8000/docs`.
-If your Docker install doesn't support the `docker compose` subcommand, use `docker-compose` instead.
+Migrations run automatically when the API container starts.
 
-## Local Development (No Docker)
-1) Create a virtual environment and install dependencies:
-```
+## Local Development (without Docker)
+
+### Backend
+```bash
+cd server
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-```
-
-2) Set environment variables (example):
-```
-export DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5432/rateshield
-export REDIS_URL=redis://localhost:6379/0
-export API_KEY_PEPPER=change-me-in-prod
-export ADMIN_TOKEN=change-me-admin-token
-```
-
-3) Run migrations:
-```
+cp .env.example .env
+# Point DATABASE_URL / REDIS_URL at local Postgres + Redis
 alembic upgrade head
-```
-
-4) Start the API:
-```
 uvicorn app.main:app --reload
 ```
 
-## API Key Management
-All `/api-keys` endpoints are admin-only and require an `X-Admin-Token` header matching the `ADMIN_TOKEN` environment variable.
-
-### Create a key
-```
-POST /api-keys
-Content-Type: application/json
-X-Admin-Token: <ADMIN_TOKEN>
-
-{"name": "primary"}
-```
-Response (raw key returned once):
-```
-{
-  "id": "<uuid>",
-  "name": "primary",
-  "active": true,
-  "created_at": "2024-01-01T00:00:00Z",
-  "revoked_at": null,
-  "raw_key": "rs_<uuid>.<token>"
-}
+### Frontend
+```bash
+cd client
+npm install
+cp .env.example .env
+npm run dev
 ```
 
-### List keys
-```
-GET /api-keys
-X-Admin-Token: <ADMIN_TOKEN>
-```
-Response:
-```
-[
-  {
-    "id": "<uuid>",
-    "name": "primary",
-    "active": true,
-    "created_at": "2024-01-01T00:00:00Z",
-    "revoked_at": null
-  }
-]
-```
+Open [http://localhost:5173](http://localhost:5173).
 
-### Revoke a key
-```
-POST /api-keys/{id}/revoke
-X-Admin-Token: <ADMIN_TOKEN>
-```
+## Auth flow
+1. `POST /auth/signup` — `{ "name", "email", "password" }` → JWT + user
+2. `POST /auth/login` — `{ "email", "password" }` → JWT + user
+3. `GET /auth/me` — `Authorization: Bearer <token>`
 
-### Rotate a key
-```
-POST /api-keys/{id}/rotate
-X-Admin-Token: <ADMIN_TOKEN>
-```
-Response:
-```
-{
-  "old_key_id": "<uuid>",
-  "new_key_id": "<uuid>",
-  "name": "primary",
-  "created_at": "2024-01-01T00:00:00Z",
-  "raw_key": "rs_<uuid>.<token>"
-}
-```
+## API key management (JWT required)
+All `/api-keys` routes require `Authorization: Bearer <token>`.
 
-## Protected Endpoints
-All protected endpoints require `X-API-Key` header.
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/api-keys` | Create key (`{ "name" }`) — returns `raw_key` once |
+| GET | `/api-keys` | List your keys |
+| POST | `/api-keys/{id}/revoke` | Revoke a key |
+| POST | `/api-keys/{id}/rotate` | Rotate a key (returns new `raw_key` once) |
 
-### Hello
+## Protected endpoints (API key required)
 ```
 GET /protected/hello
-X-API-Key: rs_<uuid>.<token>
-```
-
-### Heavy
-```
 GET /protected/heavy
 X-API-Key: rs_<uuid>.<token>
 ```
 
-Rate limit headers are included on successful responses and 429 responses:
-- `X-RateLimit-Limit`
-- `X-RateLimit-Remaining`
-- `X-RateLimit-Reset`
+Rate limit headers: `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`.
 
-## Analytics
-### Overview
+## Analytics (JWT required)
 ```
 GET /analytics/overview?range=24h
-```
-Response:
-```
-{
-  "total_requests": 120,
-  "total_errors": 5,
-  "total_rate_limited": 2,
-  "avg_response_ms": 12.3
-}
-```
-
-### Per-endpoint
-```
 GET /analytics/endpoints?range=24h
-```
-
-### Rate-limited
-```
 GET /analytics/rate-limited?range=24h
 ```
+Ranges: `1h`, `24h`, `7d`. Metrics are scoped to the signed-in user’s keys.
 
-## Postman Workflow (Exact Steps)
-1) Create a new request: `POST http://localhost:8000/api-keys`
-   - Headers:
-     - `X-Admin-Token`: `<ADMIN_TOKEN>`
-   - Body -> raw -> JSON:
-   ```
-   {"name": "postman-key"}
-   ```
-   - Send and copy `raw_key` from the response.
-
-2) Create a new request: `GET http://localhost:8000/protected/hello`
-   - Headers:
-     - `X-API-Key`: `<raw_key from step 1>`
-   - Send and confirm a 200 response plus rate limit headers.
-
-3) Create a new request: `GET http://localhost:8000/protected/heavy`
-   - Headers:
-     - `X-API-Key`: `<raw_key from step 1>`
-   - Send and confirm a 200 response.
-
-4) Rate limit test:
-   - Repeat step 2 more than 10 times within 10 seconds.
-   - You should receive a 429 response with rate limit headers.
-
-5) Analytics:
-   - `GET http://localhost:8000/analytics/overview?range=24h`
-   - `GET http://localhost:8000/analytics/endpoints?range=24h`
-   - `GET http://localhost:8000/analytics/rate-limited?range=24h`
+## Console UI
+After signup, use the web app to:
+- Create / rotate / revoke keys
+- Probe protected endpoints in the playground
+- View analytics for your traffic
 
 ## Tests
-Tests require Postgres and Redis to be reachable via `DATABASE_URL` and `REDIS_URL`.
-
-Run tests:
-```
+From `server/` with Postgres + Redis reachable:
+```bash
 pytest app/tests
 ```
 
 ## Notes
-- API keys are never stored in plaintext. Only SHA-256 hashes with per-key salt and an environment pepper are persisted.
+- API keys are never stored in plaintext (SHA-256 + per-key salt + pepper).
+- Passwords are hashed with bcrypt.
 - Rate limiting is enforced per API key.
+- In Docker, the web container proxies `/api/*` to the API service.
